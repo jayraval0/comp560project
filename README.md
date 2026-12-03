@@ -241,39 +241,6 @@ It also saves:
 - `tsne_n*_embeddings.csv`: Two-dimensional coordinates and headline labels for each sample size.
 - `tsne_metrics.json`: Cross-validation metrics, dataset information, and generated model paths.
 
-### Example: Classifying a New Headline
-
-After running the training script, the saved models can be loaded to classify a new financial news headline:
-
-```python
-import joblib
-from pathlib import Path
-
-model_dir = Path("models")
-
-embedding_model = joblib.load(
-    model_dir / "news_embedding_svd.joblib"
-)
-classifier = joblib.load(
-    model_dir / "news_classifier.joblib"
-)
-encoder = joblib.load(
-    model_dir / "news_label_encoder.joblib"
-)
-
-headline = [
-    "Analysts upgrade Nvidia following strong earnings growth"
-]
-
-features = embedding_model.transform(headline)
-prediction = classifier.predict(features)
-label = encoder.inverse_transform(prediction)
-
-print("Predicted category:", label[0])
-```
-
-Only load Joblib model files from trusted sources.
-
 ## Author
 
 Jay Raval (730672990) | Mason Phounsavath (730672177) | Adrian Roman (730650284) | Ryo Dang (730660144)
