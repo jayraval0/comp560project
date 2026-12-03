@@ -1,0 +1,356 @@
+\documentclass[11pt,letterpaper]{article}
+
+% Packages
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{microtype}
+\usepackage{titlesec}
+\usepackage{parskip}
+\usepackage{hyperref}
+\usepackage{bookmark}
+\usepackage{xurl}
+
+% Page margins
+\usepackage[
+    letterpaper,
+    left=0.8in,
+    right=0.8in,
+    top=0.75in,
+    bottom=0.75in
+]{geometry}
+
+% Paragraph formatting
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{8pt}
+\setlength{\emergencystretch}{3em}
+
+% Center all section headings
+\setcounter{secnumdepth}{0}
+
+\titleformat{\section}
+    {\centering\Large\bfseries}
+    {}{0pt}{}
+
+\titlespacing*{\section}
+    {0pt}{12pt}{6pt}
+
+% Hyperlink formatting
+\hypersetup{hidelinks}
+\urlstyle{same}
+
+% Pandoc compatibility
+\providecommand{\tightlist}{
+    \setlength{\itemsep}{0pt}
+    \setlength{\parskip}{0pt}
+}
+
+\providecommand{\pandocbounded}[1]{#1}
+
+\begin{document}
+
+% Main title
+\begin{center}
+
+\rule{\textwidth}{2.5pt}
+
+\vspace{12pt}
+
+{\LARGE\bfseries
+Template Leakage and the Illusion of Generalization in
+Synthetic Financial Headline Classification\par}
+
+\vspace{12pt}
+
+\rule{\textwidth}{0.8pt}
+
+\vspace{20pt}
+
+% Authors
+{\normalsize\bfseries
+Jay Raval (730672990) \quad
+Mason Phounsavath (730672177)\\[4pt]
+Adrian Roman (730650284) \quad
+Ryo Dang (730660144)\par}
+
+\vspace{8pt}
+
+Department of Computer Science\\
+University of North Carolina at Chapel Hill
+
+\vspace{20pt}
+
+\end{center}
+
+% Abstract
+\section{Abstract}\label{abstract}
+
+\begin{quote}
+A logistic-regression classifier trained on TF-IDF/SVD features of
+synthetic financial headlines reaches 92\% accuracy under standard
+stratified cross-validation, but falls to 11.8\%---below the four-class
+random baseline of 25\%---once evaluation is changed to hold out entire
+headline \emph{templates} rather than individual headlines. A
+fifteen-line keyword rule, evaluated under either scheme, holds steady
+at 75--78\%. We argue that the gap between these two evaluation regimes
+is not noise: it demonstrates that random \emph{k}-fold cross-validation
+on templated text measures template recognition rather than task
+competence, and that this failure is invisible unless an evaluation is
+deliberately designed to detect it.
+\end{quote}
+
+\section{Problem and Motivation}\label{problem-and-motivation}
+
+\begin{quote}
+Synthetic, template-generated text is a common shortcut when labeled
+data is scarce: a handful of sentence templates per class are filled
+with interchangeable entities instead of hand-labeling real examples. We
+generate financial news headlines this way---ten templates per class
+(upgrade, downgrade, positive, negative), each instantiated six times
+with different company and broker names, for 260 headlines total---and
+train a TF-IDF → Truncated SVD → logistic regression classifier against
+a trivial keyword-matching baseline.
+
+Under ordinary stratified cross-validation this pipeline looks
+successful, reaching 92\% accuracy and comfortably beating the keyword
+baseline. That conclusion does not survive a second evaluation.
+
+Because every headline belongs to a template group---six instantiations
+of ``\{broker\} downgrades
+\{ticker\} to underweight'' share nearly all of their words---ordinary
+\emph{k}-fold cross-validation places near-duplicate headlines on both
+sides of the train/test split. Grouping folds by template collapses
+classifier accuracy to \emph{below chance}, while the keyword baseline,
+which never had template-specific signal to exploit, is unaffected.
+
+The question this paper investigates is therefore not ``can headlines be
+classified'' (trivially yes, by keyword) but: what does a reported
+cross-validation accuracy measure when the datagenerating process is
+templated, and how badly can the standard evaluation protocol overstate
+generalization? This matters beyond this toy dataset: template-based
+augmentation and weaklysupervised labeling are standard in applied NLP,
+and a pipeline that reports high in-house accuracy and is deployed
+against genuinely novel phrasing it has never pattern-matched against is
+exactly the failure mode reproduced here on purpose.
+\end{quote}
+
+\section{Related Work}\label{related-work}
+
+\begin{quote}
+Financial text classification. The Loughran--McDonald financial
+sentiment dictionary {[}Loughran and McDonald, 2011{]} is the standard
+word-list reference for finance-specific text and the closest analogue
+to our keyword baseline; transformer models such as FinBERT {[}Araci,
+2019{]} report large gains over such lexicons and classical bag-of-words classifiers on real
+financial news. That literature is the benchmark we deliberately do not
+try to beat: our question is whether a classical pipeline's accuracy on
+templated synthetic data is trustworthy at all before it is compared to
+anything else.
+
+TF-IDF and latent semantic analysis. Our TF-IDF → truncated SVD
+embedding is a direct descendant of Latent Semantic Analysis
+{[}Deerwester et al., 1990{]}, which projects a term-document matrix
+onto a lower-rank subspace to capture co-occurrence structure. LSA's
+formulation has no mechanism to distinguish structure that is semantic
+from structure that is merely template-specific.
+
+t-SNE for visualization. We use t-SNE solely as a diagnostic
+tool for visualizing high-dimensional embeddings
+[van der Maaten and Hinton, 2008; Wattenberg et al., 2016],
+never as a classifier input.
+
+Annotation artifacts and shortcut learning. The most directly relevant
+prior work is outside financial NLP. Gururangan et al. {[}2018{]} showed
+NLI models could exceed chance using only the hypothesis sentence,
+because annotators relied on a small set of lexical patterns per
+label---the model learned annotator habits, not entailment. McCoy et al.
+{[}2019{]} (HANS) extended this with adversarial examples that collapse
+accuracy by breaking the syntactic heuristics models had learned,
+closely analogous to our template-holdout result. Our contribution is a
+minimal reproduction of that failure mode where the artifact (literal
+template substrings) is known by construction rather than discovered
+post hoc.
+
+Group-aware cross-validation. StratifiedGroupKFold, which constrains
+examples sharing a group identifier to one fold, is standard where
+non-independence is known (e.g., repeated patient measurements) but
+inconsistently applied to template- or paraphrase-augmented NLP corpora.
+We argue template identity is exactly this grouping variable, and
+omitting it is the difference between a reported 92\% and true
+performance below chance.
+\end{quote}
+
+\section{Approach}\label{approach}
+
+\begin{quote}
+The pipeline is implemented end to end in a single script
+(tsne\_models.py) with no external data sources. (1) Corpus. Ten
+headline templates per class, each instantiated six times by
+substituting a company and broker name, plus 20 hand-written examples,
+yield 260 deduplicated headlines; each retains a template\_group
+identifier (e.g. upgrade:3) linking it to its generating template, which
+is what makes the grouped evaluation in Section 4 possible. (2)
+Features. TF-IDF over unigrams and bigrams (sublinear term frequency,
+\emph{ℓ}\textsubscript{2}-normalized, max\_df = 0\emph{.}95) followed by
+Truncated SVD (up to 40 components). (3) Classifier. Multinomial
+logistic regression (max\_iter = 400) trained on the SVD embeddings. (4)
+Baseline. A fixed keyword rule checked in priority order--- downgrade
+terms, upgrade terms, then negative-outcome terms (\emph{miss},
+\emph{loss}, \emph{cuts}, \emph{weak}), defaulting to positive---with no
+learned parameters and no access to template structure. (5) Evaluation
+design. The same model and data are scored two ways: standard
+StratifiedKFold (5 folds, shuffled) versus StratifiedGroupKFold (5
+folds, grouped by template\_group), at four sample sizes (\emph{n} =
+60\emph{,}120\emph{,}180\emph{,}240) drawn by class-balanced stratified
+sampling. (6) t-SNE is fit separately, purely to visualize the embedding
+space, and is never a classifier input.
+\end{quote}
+
+\section{Experiments and Evaluation}\label{experiments-and-evaluation}
+
+\begin{quote}
+We compared logistic regression with a fixed keyword rule on four
+samples of 60, 120, 180, and 240 headlines. Each sample had the same
+number of examples from each of the four classes. We drew the samples
+separately using a fixed random seed. The logistic regression pipeline
+used 20 SVD components for the smallest sample and 40 for the other
+three. In each fold, we fit TF-IDF and SVD on the training headlines and
+used those fitted transformations on the validation headlines. The
+keyword rule was scored on the same validation headlines.
+
+Table 1: Mean five-fold cross-validation accuracy (\%) for logistic
+regression and the keyword rule, under a headline-level split and a
+template-group holdout, at four sample sizes.
+\end{quote}
+
+\vspace{6pt}
+
+\begin{center}
+\begin{tabular}{cccccc}
+\hline
+Headlines & SVD dims. &
+\multicolumn{2}{c}{Headline split} &
+\multicolumn{2}{c}{Template holdout} \\
+\cline{3-4}\cline{5-6}
+$(n)$ & & Log. reg. & Keyword & Log. reg. & Keyword \\
+\hline
+60  & 20 & 65.0 & 73.3 & 19.6 & 74.2 \\
+120 & 40 & 81.7 & 78.3 & 27.2 & 78.5 \\
+180 & 40 & 88.3 & 75.6 & 16.3 & 75.4 \\
+240 & 40 & 92.1 & 76.3 & 11.8 & 76.3 \\
+\hline
+\end{tabular}
+\end{center}
+
+\begin{quote}
+
+We ran two versions of five-fold cross-validation. In the \emph{headline
+split}, we assigned individual headlines to folds while preserving class
+balance. This meant that the model could train on a headline about one
+company and then be tested on nearly identical wording about another. In
+the \emph{template holdout}, all versions of a template stayed together
+in one fold (each hand-written headline formed its own group). The
+second split asks whether the model can recognize a class when the exact
+template is new, even if some words and phrases are familiar.
+
+Under the headline split, logistic regression went from 65.0\% to 92.1\%
+as sample size increased. Under template holdout, its best score was
+27.2\%, close to the 25\% expected from guessing uniformly among four
+classes. At \emph{n} = 240, the same pipeline scored 92.1\% on the
+headline split and 11.8\% on template holdout, an 80.3 percentage-point
+difference. On those same template-held-out folds, the keyword rule
+scored 76.3\%.
+
+One explanation is that the classifier learned fragments that recur
+within a template. If a phrase like
+``to overweight'' appears in training and validation with only the
+company name changed, it gives the model a reliable clue. Holding out an
+entire template removes that exact pattern. Some templates for opposite
+labels also share a sentence structure, as in ``beats estimates and
+raises guidance'' and ``misses estimates and cuts guidance.''
+That overlap could help explain why accuracy fell below chance.
+To see whether the model actually confused those opposing labels,
+we would need to examine its predictions by class.
+The keyword rule stayed between 73.3\% and 78.5\% across the two splits.
+Because the rule is fixed, its prediction for a headline is the same
+regardless of which fold contains it. The small differences in mean
+accuracy come from averaging over folds of slightly different sizes. On
+the full corpus, the rule got 197 of 260 headlines right and labeled all
+63 errors positive, its default. That included upgrades phrased as
+``lifts ... to buy,'' downgrades phrased as ``slashes ... to sell,'' and
+45 of the 66 negative headlines.
+
+The t-SNE plots show small clumps of similarly worded headlines and
+substantial overlap among the four labels. That pattern is consistent
+with the idea that the features capture recurring templates. We fit each
+projection on its full sample for visualization; the accuracy scores
+came from the separate cross-validation pipelines, which used the SVD
+features directly.
+\end{quote}
+
+\section{Limitations}\label{limitations}
+
+\begin{quote}
+The primary limitation comes from the fact that the dataset is small and
+synthetic. Of the 260 headlines, 240 come from 40 templates and 20 were
+written by hand. The templates reuse company and broker names, and each
+generated headline inherits its label from the template. The holdout
+results tell us how the classifier handled new templates from this
+generator. Real headlines can combine several signals, such as a rating
+upgrade alongside weak earnings, and this experiment gives us no
+estimate of how either method would handle those cases. The keyword rule
+may also benefit from how often the synthetic headlines use explicit
+rating and outcome terms.
+
+We used one set of sample draws and one five-fold partition per split
+scheme at each size. We kept only mean accuracy, so we cannot tell how
+much the scores varied across folds or whether the results would shift
+with a different seed. We also cannot tell which classes accounted for
+most of the logistic regression errors. Because the samples were drawn
+separately and the smallest sample used fewer SVD components, the curves
+cannot isolate the effect of adding more data. The t-SNE perplexity also
+changed from 15 to 30 after the smallest sample, so the four panels were
+produced under slightly different settings.
+
+Finally, we compared only one learned pipeline with one keyword rule. Other representations or classifiers could behave differently, and the saved model has no independent test score.
+\end{quote}
+
+\section{References}\label{references}
+
+\begin{quote}
+Dogu Araci. Finbert: Financial sentiment analysis with pre-trained
+language models. \emph{arXiv preprint arXiv:1908.10063}, 2019.
+
+Scott Deerwester, Susan T. Dumais, George W. Furnas, Thomas K. Landauer,
+and Richard Harshman.
+Indexing by latent semantic analysis. \emph{Journal of the American
+Society for Information Science}, 41 (6):391--407, 1990.
+
+Suchin Gururangan, Swabha Swayamdipta, Omer Levy, Roy Schwartz, Samuel
+R. Bowman, and Noah A. Smith. Annotation artifacts in natural language inference data.
+In \emph{Proceedings of the 2018 Conference of the North American
+Chapter of the Association for Computational Linguistics: Human Language
+Technologies, Volume 2 (Short Papers)}, pages 107--112, 2018.
+
+Tim Loughran and Bill McDonald. When is a liability not a liability?
+textual analysis, dictionaries, and 10-ks. \emph{The Journal of
+Finance}, 66(1):35--65, 2011.
+
+R. Thomas McCoy, Ellie Pavlick, and Tal Linzen. Right for the wrong
+reasons: Diagnosing syntactic heuristics in natural language inference.
+In \emph{Proceedings of the 57th Annual Meeting of the Association for
+Computational Linguistics}, pages 3428--3448, 2019.
+
+Laurens van der Maaten and Geoffrey Hinton. Visualizing data using
+t-sne. \emph{Journal of Machine Learning Research}, 9(86):2579--2605,
+2008.
+
+Martin Wattenberg, Fernanda Viégas, and Ian Johnson. How to use t-sne
+effectively. Distill, 2016. URL
+\href{http://distill.pub/2016/misread-tsne}{http://distill.pub/2016/misread-tsne.}
+\end{quote}
+
+\end{document}
