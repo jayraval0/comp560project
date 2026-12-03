@@ -13,8 +13,6 @@ The project uses TF-IDF vectorization, Truncated Singular Value Decomposition (S
 
 It also compares machine learning classification against a rule-based keyword baseline.
 
-[Slide Deck](https://docs.google.com/presentation/d/1vKvcyPZ9ExyO35IokbTPHvjCRCj81wwpp-HqLZYpCxo/edit?usp=sharing)
-
 ## Objectives
 
 1. Generate a labeled dataset of synthetic financial headlines.
