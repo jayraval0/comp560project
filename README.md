@@ -279,7 +279,6 @@ Only load Joblib model files from trusted sources.
 ## Author
 
 Jay Raval (730672990) | Mason Phounsavath (730672177) | Adrian Roman (730650284) | Ryo Dang (730660144)
-GitHub: https://github.com/jayraval0
 
 ## Repository
 
